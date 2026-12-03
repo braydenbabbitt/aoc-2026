@@ -49,34 +49,49 @@ const convertTextToCorners2dArrayAndList = (
 const findSquaresFromTopLeft = (
   topLeftIndex: { x: number; y: number },
   corners: { arr: Corners2dArray; list: CornersList },
+  allowRotation: boolean = false,
 ): Square[] => {
-  const topRightXs = corners.arr[topLeftIndex.y]
-    .filter((corner) => corner.x > topLeftIndex.x)
-    .map((corner) => ({ corner, distance: corner.x - topLeftIndex.x }));
+  const possibleOffsets = corners.arr
+    .slice(topLeftIndex.y, allowRotation ? undefined : topLeftIndex.y + 1)
+    .reduce<{ horizontal: number; vertical: number }[]>((acc, row) => {
+      acc.push(
+        ...row
+          .filter(
+            (corner) => corner.x > topLeftIndex.x && corner.y >= topLeftIndex.y,
+          )
+          .map((corner) => ({
+            horizontal: corner.x - topLeftIndex.x,
+            vertical: corner.y - topLeftIndex.y,
+          })),
+      );
+      return acc;
+    }, []);
 
-  const squares = topRightXs.reduce<Square[]>((acc, topRightX) => {
-    const bottomLeftCoords = {
-      x: topLeftIndex.x,
-      y: topLeftIndex.y + topRightX.distance,
+  const squares = possibleOffsets.reduce<Square[]>((acc, offset) => {
+    const topRightIndex = {
+      x: topLeftIndex.x + offset.horizontal,
+      y: topLeftIndex.y + offset.vertical,
     };
-    const hasBottomLeft = corners.list.has(getIndexKey(bottomLeftCoords));
-    if (!hasBottomLeft) return acc;
-
-    const bottomRightCoords = {
-      x: topLeftIndex.x + topRightX.distance,
-      y: topLeftIndex.y + topRightX.distance,
+    const bottomRightIndex = {
+      x: topRightIndex.x - offset.vertical,
+      y: topRightIndex.y + offset.horizontal,
     };
-    const hasBottomRight = corners.list.has(getIndexKey(bottomRightCoords));
-    if (!hasBottomRight) return acc;
+    const bottomRightIsCorner = corners.list.has(getIndexKey(bottomRightIndex));
+    if (!bottomRightIsCorner) return acc;
 
-    const topRightCoords = { x: topRightX.corner.x, y: topRightX.corner.y };
+    const bottomLeftIndex = {
+      x: bottomRightIndex.x - offset.horizontal,
+      y: bottomRightIndex.y - offset.vertical,
+    };
+    const bottomLeftIsCorner = corners.list.has(getIndexKey(bottomLeftIndex));
+    if (!bottomLeftIsCorner) return acc;
+
     acc.push({
       topLeft: topLeftIndex,
-      topRight: topRightCoords,
-      bottomLeft: bottomLeftCoords,
-      bottomRight: bottomRightCoords,
+      topRight: topRightIndex,
+      bottomRight: bottomRightIndex,
+      bottomLeft: bottomLeftIndex,
     });
-
     return acc;
   }, []);
 
@@ -84,15 +99,22 @@ const findSquaresFromTopLeft = (
 };
 
 const data = convertTextToCorners2dArrayAndList(PART_1_SQUARES);
-const squares = data.arr.reduce<Square[]>((acc, row) => {
-  const rowSquares = row.reduce<Square[]>((rowAcc, corner) => {
-    const newSquares = findSquaresFromTopLeft(corner, data);
-    rowAcc.push(...newSquares);
-    return rowAcc;
+const getAllSquares = (allowRotation: boolean = false) =>
+  data.arr.reduce<Square[]>((acc, row) => {
+    const rowSquares = row.reduce<Square[]>((rowAcc, corner) => {
+      const newSquares = findSquaresFromTopLeft(corner, data, allowRotation);
+      rowAcc.push(...newSquares);
+      return rowAcc;
+    }, []);
+    acc.push(...rowSquares);
+    return acc;
   }, []);
-  acc.push(...rowSquares);
-  return acc;
-}, []);
+
+const squares = getAllSquares();
 
 console.log("--- PART 1 ---");
 console.log(`Square count: ${squares.length}`);
+
+const squaresWithRotation = getAllSquares(true);
+console.log("--- PART 2 ---");
+console.log(`Square count: ${squaresWithRotation.length}`);
