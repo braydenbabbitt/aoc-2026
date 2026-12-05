@@ -55,6 +55,77 @@ const validateLine = (line1: string, line2: string): boolean => {
   return true;
 };
 
+const getCharFromDistance = (str: string, distance: number) => {
+  const mod = Math.abs(distance) % str.length;
+  return str.charAt(distance < 0 ? mod * -1 : mod);
+};
+
+const writeChar = (line: string, sequence: Sequence, distance: number) => {
+  let index = sequence.index + distance;
+  let willWrap = false;
+  // if (distance > 0) {
+  // if (sequence.index + sequence.str.length + distance > line.length) {
+  // willWrap = true;
+  // index = sequence.
+  //     }
+  //   } else {
+  //     if (sequence.index + distance < 0) willWrap = true;
+  //   }
+  //   return replaceCharAtIndex(
+  //     line,
+  //     ,
+  //     getCharFromDistance(sequence.str, distance),
+  //   );
+};
+
+const newExpandSequenceAsNeeded = (
+  line: string,
+  sequence: Sequence,
+  startDirection: "before" | "after" = "before",
+): string => {
+  if (!sequence.str.length) return "?";
+
+  let afterWriteCount = 0;
+  let beforeWriteCount = 0;
+  let testStr = line;
+  let direction = startDirection;
+
+  if (sequence.str.length === line.length) {
+    if (sequence.index === 0) return sequence.str;
+    while (beforeWriteCount < sequence.index) {
+      testStr = writeChar(testStr, sequence, beforeWriteCount * -1 - 1);
+      beforeWriteCount++;
+    }
+    return testStr;
+  }
+
+  const getTotalWriteLength = () => {
+    return afterWriteCount + beforeWriteCount + sequence.str.length;
+  };
+
+  while (getTotalWriteLength() < line.length) {
+    const distance =
+      direction === "before"
+        ? (beforeWriteCount + 1) * -1
+        : afterWriteCount + 1;
+    const writeResult = writeChar(line, sequence, distance);
+    if (!validateLine(line, testStr)) {
+    }
+
+    switch (direction) {
+      case "before":
+        beforeWriteCount++;
+        direction = "after";
+        break;
+      case "after":
+        afterWriteCount++;
+        direction = "before";
+        break;
+    }
+  }
+  return testStr.slice(0, sequence.str.length);
+};
+
 const expandSequenceAsNeeded = (line: string, sequence: Sequence): string => {
   // console.log(`EXPANDING: ${JSON.stringify({ line, sequence }, undefined, 2)}`)
   if (!sequence.str.length) return "?";
@@ -127,20 +198,20 @@ const expandSequenceAsNeeded = (line: string, sequence: Sequence): string => {
 
 console.log("--- TEST ---");
 const TEST_CASES = [
-  "???r",
-  "yr?o",
-  "ogy?y?y",
-  "vg",
-  "????",
+  // "???r",
+  // "yr?o",
+  // "ogy?y?y",
+  // "vg",
+  // "????",
   "?y????yv",
-  "????",
-  "rgg?o",
-  "??????o?",
-  "?vb?gv?",
-  "??vy",
-  "?g",
-  "??y",
-  "rry",
+  // "????",
+  // "rgg?o",
+  // "??????o?",
+  // "?vb?gv?",
+  // "??vy",
+  // "?g",
+  // "??y",
+  // "rry",
 ];
 const TEST_SEQUENCES = TEST_CASES.map(
   (line) => getLongestSequencesFromLine(line)?.[0] ?? { str: "?", index: 0 },
